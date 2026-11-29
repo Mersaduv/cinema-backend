@@ -69,7 +69,8 @@ class PublicContentCacheService
 
     public function homeCriticalKey(): string
     {
-        return 'home_critical_v7_g'.app(CatalogCacheService::class)->catalogGeneration();
+        // v8: homepage rails fetch at least 15 carousel items
+        return 'home_critical_v8_g'.app(CatalogCacheService::class)->catalogGeneration();
     }
 
     public function detailCacheHeaders(int $ttl): array
@@ -99,7 +100,8 @@ class PublicContentCacheService
 
     public function forgetHomeCritical(): void
     {
-        $this->forgetByPattern('home_critical_v1_g%');
+        $this->forgetByPattern('home_critical_v7_g%');
+        $this->forgetByPattern('home_critical_v8_g%');
     }
 
     private function forgetByPattern(string $pattern): void

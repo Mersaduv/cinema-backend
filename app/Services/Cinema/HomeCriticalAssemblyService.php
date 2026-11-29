@@ -9,10 +9,11 @@ use Illuminate\Http\Request;
 class HomeCriticalAssemblyService
 {
     private const FEATURED_POOL = 7;
-    private const RAIL_PER_PAGE = 6;
+    /** Minimum items for homepage horizontal rails (~15 fills the track). */
+    private const RAIL_PER_PAGE = 15;
     private const EDITORIAL_MAX = 7;
-    /** Slim newest pools merged client-side into the first home rail (cap 20). */
-    private const SITE_FRESH_POOL = 8;
+    /** Newest pools merged client-side into the first home rail (cap 24). */
+    private const SITE_FRESH_POOL = 15;
 
     /**
      * Above-the-fold home bootstrap only.
