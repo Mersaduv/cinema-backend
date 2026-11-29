@@ -156,7 +156,7 @@ Route::middleware(['auth:sanctum', 'staff', 'role:admin,media,support'])->prefix
     Route::middleware('permission:create_viewers')->post('/viewers', [AdminViewerController::class, 'store']);
     Route::middleware('permission:manage_viewers')->match(['put', 'patch'], '/viewers/{viewer}/status', [AdminViewerController::class, 'updateStatus']);
 
-    Route::middleware('permission:edit_movies,create_movies,edit_series,create_series')->post('/upload/image', [AdminUploadController::class, 'storeImage']);
+    Route::middleware('permission:edit_movies,create_movies,edit_series,create_series,edit_collections,create_collections')->post('/upload/image', [AdminUploadController::class, 'storeImage']);
 
     Route::middleware('permission:view_movies,create_movies,edit_movies')->get('/movies/check-slug', [AdminMovieController::class, 'checkSlug']);
     Route::middleware('permission:view_movies,create_movies,edit_movies')->get('/movies/check-tmdb', [AdminMovieController::class, 'checkTmdbId']);
@@ -193,13 +193,16 @@ Route::middleware(['auth:sanctum', 'staff', 'role:admin,media,support'])->prefix
     Route::middleware('permission:edit_series')->match(['put', 'patch'], '/series/{series}/publish-status', [AdminSeriesController::class, 'updatePublishStatus']);
     Route::middleware('permission:delete_series')->delete('/series/{series}', [AdminSeriesController::class, 'destroy']);
 
-    // Collections are read-only in admin for now.
     Route::middleware('permission:view_collections')->get('/collections', [AdminCollectionController::class, 'index']);
-    Route::middleware('permission:view_collections')->get('/collections/{collection}', [AdminCollectionController::class, 'show']);
+    Route::middleware('permission:create_collections')->post('/collections', [AdminCollectionController::class, 'store']);
+    Route::middleware('permission:view_collections,edit_collections')->get('/collections/{collection}', [AdminCollectionController::class, 'show']);
+    Route::middleware('permission:edit_collections')->match(['put', 'patch'], '/collections/{collection}', [AdminCollectionController::class, 'update']);
+    Route::middleware('permission:edit_collections')->put('/collections/{collection}/movies', [AdminCollectionController::class, 'syncMovies']);
+    Route::middleware('permission:delete_collections')->delete('/collections/{collection}', [AdminCollectionController::class, 'destroy']);
 
     Route::middleware('permission:edit_movies,create_movies,edit_series,create_series')->get('/tmdb/search', [TmdbController::class, 'search']);
     Route::middleware('permission:edit_movies,create_movies')->get('/tmdb/fetch', [TmdbController::class, 'fetch']);
-    Route::middleware('permission:view_collections')->get('/tmdb/collection/fetch', [TmdbController::class, 'fetchCollection']);
+    Route::middleware('permission:view_collections,edit_collections,create_collections')->get('/tmdb/collection/fetch', [TmdbController::class, 'fetchCollection']);
     Route::middleware('permission:edit_series,create_series')->get('/tmdb/tv/fetch', [TmdbController::class, 'fetchTv']);
     Route::middleware('permission:edit_series,create_series')->get('/tmdb/tv/season/fetch', [TmdbController::class, 'fetchTvSeason']);
     Route::middleware('permission:edit_movies,create_movies,edit_series,create_series')->get('/tmdb/person/fetch', [TmdbController::class, 'fetchPerson']);

@@ -273,12 +273,18 @@ class CollectionService
     {
         $name = trim((string) ($validated['name'] ?? $collection->name));
 
+        $slug = $collection->slug;
+        if (array_key_exists('slug', $validated)) {
+            $slug = $this->resolveUniqueSlug([
+                $validated['slug'],
+                $name,
+                $collection->slug,
+            ], $collection->id);
+        }
+
         $collection->fill([
             'name' => $name,
-            'slug' => $this->resolveUniqueSlug([
-                $validated['slug'] ?? null,
-                $name,
-            ], $collection->id),
+            'slug' => $slug,
             'tmdb_collection_id' => array_key_exists('tmdb_collection_id', $validated)
                 ? ($validated['tmdb_collection_id'] !== null ? (int) $validated['tmdb_collection_id'] : null)
                 : $collection->tmdb_collection_id,

@@ -63,9 +63,12 @@ class AdminPermissions
             ],
             [
                 'id' => 'collections',
-                'label' => 'مجموعه‌های فیلم',
+                'label' => 'کالکشن‌های فیلم',
                 'permissions' => [
-                    self::perm('view_collections', 'نمایش مجموعه‌ها', 'مشاهده فهرست مجموعه‌های فیلم (فقط خواندنی)'),
+                    self::perm('view_collections', 'نمایش کالکشن‌ها', 'مشاهده فهرست کالکشن‌های فیلم'),
+                    self::perm('create_collections', 'ایجاد کالکشن', 'ثبت کالکشن جدید'),
+                    self::perm('edit_collections', 'ویرایش کالکشن', 'ویرایش نام، تصویر و فیلم‌های کالکشن'),
+                    self::perm('delete_collections', 'حذف کالکشن', 'حذف کامل کالکشن'),
                 ],
             ],
             [
@@ -129,7 +132,7 @@ class AdminPermissions
                 'view_dashboard',
                 'view_movies', 'create_movies', 'edit_movies', 'delete_movies',
                 'view_series', 'create_series', 'edit_series', 'delete_series',
-                'view_collections',
+                'view_collections', 'create_collections', 'edit_collections', 'delete_collections',
             ],
             'support' => [
                 'view_dashboard',
@@ -153,9 +156,6 @@ class AdminPermissions
             'process_movies' => 'edit_movies',
             'publish_series' => 'edit_series',
             'process_series' => 'edit_series',
-            'create_collections' => 'view_collections',
-            'edit_collections' => 'view_collections',
-            'delete_collections' => 'view_collections',
             'manage_media' => 'view_movies',
             'process_media' => 'edit_movies',
             'manage_users' => 'create_users',

@@ -1033,6 +1033,25 @@ class ContentImageIngestionService
                 $field => $publicPath,
                 'metadata' => $metadata,
             ]);
+        } elseif ($entityType === 'collection') {
+            $collection = Collection::query()->findOrFail($entityId);
+            $metadata = is_array($collection->metadata) ? $collection->metadata : [];
+            $images = is_array($metadata['images'] ?? null) ? $metadata['images'] : [];
+            $tmdb = is_array($metadata['tmdb'] ?? null) ? $metadata['tmdb'] : [];
+
+            if ($imageObject) {
+                $images[$imageType] = $imageObject;
+            }
+
+            $tmdb[$field] = $publicPath;
+            unset($tmdb[$this->sourceMetadataKey($field)]);
+            $metadata['images'] = $images;
+            $metadata['tmdb'] = $tmdb;
+
+            $collection->update([
+                $field => $publicPath,
+                'metadata' => $metadata,
+            ]);
         }
 
         return [

@@ -16,7 +16,7 @@ return new class extends Migration
             ],
             'media' => [
                 'name' => 'Media',
-                'description' => 'مدیریت محتوای فیلم، سریال و مجموعه',
+                'description' => 'مدیریت محتوای فیلم، سریال و کالکشن',
             ],
             'support' => [
                 'name' => 'Support',

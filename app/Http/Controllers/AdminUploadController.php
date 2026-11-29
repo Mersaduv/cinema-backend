@@ -46,7 +46,7 @@ class AdminUploadController extends Controller
 
         $validated = Validator::make($request->all(), [
             'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
-            'entity_type' => ['nullable', Rule::in(['movie', 'series'])],
+            'entity_type' => ['nullable', Rule::in(['movie', 'series', 'collection'])],
             'entity_id' => ['nullable', 'integer', 'min:1'],
             'image_role' => ['nullable', Rule::in(['poster', 'backdrop', 'still'])],
         ], [

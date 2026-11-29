@@ -33,7 +33,7 @@ class RolePermissionSeeder extends Seeder
             ],
             'media' => [
                 'name' => 'Media',
-                'description' => 'مدیریت محتوای فیلم، سریال و مجموعه',
+                'description' => 'مدیریت محتوای فیلم، سریال و کالکشن',
             ],
             'support' => [
                 'name' => 'Support',
