@@ -69,8 +69,8 @@ class PublicContentCacheService
 
     public function homeCriticalKey(): string
     {
-        // v9: site-fresh movies sorted by created_at (first upload), not updates
-        return 'home_critical_v9_g'.app(CatalogCacheService::class)->catalogGeneration();
+        // v10: HomeHero = editorial featured + newest-upload fill (drops hybrid/latest pools)
+        return 'home_critical_v10_g'.app(CatalogCacheService::class)->catalogGeneration();
     }
 
     public function detailCacheHeaders(int $ttl): array
@@ -103,6 +103,7 @@ class PublicContentCacheService
         $this->forgetByPattern('home_critical_v7_g%');
         $this->forgetByPattern('home_critical_v8_g%');
         $this->forgetByPattern('home_critical_v9_g%');
+        $this->forgetByPattern('home_critical_v10_g%');
     }
 
     private function forgetByPattern(string $pattern): void

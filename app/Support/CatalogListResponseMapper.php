@@ -150,6 +150,8 @@ class CatalogListResponseMapper
             'backdrop_image' => null,
             'playback_quality' => CatalogListPresentation::playbackQualityLabel(null, $metadata),
             'rating' => $rating,
+            'published_at' => $this->isoTimestamp($row['published_at'] ?? null),
+            'created_at' => $this->isoTimestamp($row['created_at'] ?? null),
             'is_featured' => (bool) ($row['is_featured'] ?? false),
             'exclude_from_slider' => (bool) ($row['exclude_from_slider'] ?? false),
             'catalog_visibility' => (string) ($row['catalog_visibility'] ?? 'catalog_search'),
@@ -366,6 +368,8 @@ class CatalogListResponseMapper
             'has_dubbed' => (bool) ($row['has_dubbed'] ?? false),
             'playback_quality' => CatalogListPresentation::playbackQualityLabel(null, $metadata),
             'rating' => $rating,
+            'published_at' => $this->isoTimestamp($row['published_at'] ?? null),
+            'created_at' => $this->isoTimestamp($row['created_at'] ?? null),
             'is_featured' => (bool) ($row['is_featured'] ?? false),
             'exclude_from_slider' => (bool) ($row['exclude_from_slider'] ?? false),
             'catalog_visibility' => (string) ($row['catalog_visibility'] ?? 'catalog_search'),
@@ -375,6 +379,7 @@ class CatalogListResponseMapper
                 'genres' => $genreLine,
                 'backdrop_url' => $backdropUrl ?: data_get($metadata, 'tmdb.backdrop_url'),
             ],
+            ...$this->freshRankFields($row),
         ];
     }
 

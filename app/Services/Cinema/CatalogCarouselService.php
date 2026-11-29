@@ -182,6 +182,9 @@ class CatalogCarouselService
             'published_at' => $movie->published_at,
             'created_at' => $movie->created_at,
             'updated_at' => $movie->updated_at,
+            'is_featured' => (bool) ($movie->is_featured ?? false),
+            'exclude_from_slider' => (bool) ($movie->exclude_from_slider ?? false),
+            'catalog_visibility' => (string) ($movie->catalog_visibility ?? 'catalog_search'),
             'metadata' => $movie->metadata,
         ];
     }
@@ -213,6 +216,9 @@ class CatalogCarouselService
             'created_at' => $series->created_at,
             'updated_at' => $series->updated_at,
             'episode_arrived_at' => $series->getAttribute('episode_arrived_at'),
+            'is_featured' => (bool) ($series->is_featured ?? false),
+            'exclude_from_slider' => (bool) ($series->exclude_from_slider ?? false),
+            'catalog_visibility' => (string) ($series->catalog_visibility ?? 'catalog_search'),
             'metadata' => $series->metadata,
         ];
     }
@@ -237,6 +243,9 @@ class CatalogCarouselService
             'published_at',
             'created_at',
             'updated_at',
+            'is_featured',
+            'exclude_from_slider',
+            'catalog_visibility',
             'metadata',
         ];
     }
@@ -267,6 +276,9 @@ class CatalogCarouselService
             'published_at',
             'created_at',
             'updated_at',
+            'is_featured',
+            'exclude_from_slider',
+            'catalog_visibility',
             'metadata',
         ];
     }
