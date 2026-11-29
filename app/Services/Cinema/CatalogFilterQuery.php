@@ -111,11 +111,13 @@ class CatalogFilterQuery
         }
 
         $sort = strtolower(trim((string) $request->string('sort')));
+        $adminListDefault = ! $respectPublicVisibility;
+        if (! $adminListDefault) {
+            $sort = $this->normalizePublicSort($sort, $table);
+        }
         if ($sort === 'featured' && $this->hasColumn($table, 'is_featured')) {
             $query->where($table.'.is_featured', true);
         }
-
-        $adminListDefault = ! $respectPublicVisibility;
 
         return $this->applySort($query, $sort, $table, $adminListDefault);
     }
@@ -307,8 +309,31 @@ class CatalogFilterQuery
             'year_from' => $yearFrom > 0 ? $yearFrom : null,
             'year_to' => $yearTo > 0 ? $yearTo : null,
             'min_rating' => $minRatingValue,
-            'sort' => $sort !== '' ? $sort : 'newest',
+            'sort' => $this->normalizePublicSort($sort, $table),
         ];
+    }
+
+    /**
+     * Public catalog defaults to first-upload time (not updated_at).
+     * Series "created/uploaded" means newest playable episode arrival.
+     */
+    public function normalizePublicSort(string $sort, string $table): string
+    {
+        $sort = strtolower(trim($sort));
+
+        if ($sort === '') {
+            return $table === 'series' ? 'episode_arrived' : 'created';
+        }
+
+        if ($table === 'series' && in_array($sort, ['created', 'created_desc', 'uploaded'], true)) {
+            return 'episode_arrived';
+        }
+
+        if (in_array($sort, ['uploaded'], true)) {
+            return 'created';
+        }
+
+        return $sort;
     }
 
     /**
@@ -372,7 +397,6 @@ class CatalogFilterQuery
 
         if ($sort === '') {
             // Admin "جدیدترین": recently updated/published first so late publishes surface.
-            // Public empty sort stays published_at (same as newest).
             if ($adminListDefault) {
                 return $query->reorder()
                     ->orderByDesc('updated_at')
@@ -380,9 +404,10 @@ class CatalogFilterQuery
                     ->orderByDesc('id');
             }
 
-            return $query->reorder()
-                ->orderByDesc('published_at')
-                ->orderByDesc('id');
+            // Public default already normalized to created / episode_arrived.
+            return $table === 'series'
+                ? $this->applyEpisodeArrivedSort($query->reorder())
+                : $query->reorder()->orderByDesc('created_at')->orderByDesc('id');
         }
 
         $query->reorder();
@@ -411,10 +436,11 @@ class CatalogFilterQuery
             'views_desc' => $this->hasColumn($table, 'views_count')
                 ? $query->orderByDesc('views_count')->orderByDesc('id')
                 : $query->orderByDesc('published_at')->orderByDesc('id'),
-            'created', 'created_desc' => $query->orderByDesc('created_at')->orderByDesc('id'),
+            // First upload / create time — updates must not re-rank the title.
+            'created', 'created_desc', 'uploaded' => $query->orderByDesc('created_at')->orderByDesc('id'),
             'updated', 'updated_desc' => $query->orderByDesc('updated_at')->orderByDesc('published_at')->orderByDesc('id'),
             'episode_arrived' => $this->applyEpisodeArrivedSort($query),
-            default => $query->orderByDesc('published_at')->orderByDesc('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
         };
     }
 
@@ -509,13 +535,15 @@ class CatalogFilterQuery
                 ? $this->applyKeysetCursor($query, $table, 'filter_rating', $sortValue, $cursorId, 'desc', 'desc')
                 : $this->applyKeysetCursor($query, $table, 'published_at', $sortValue, $cursorId, 'desc', 'desc'),
             'newest', 'featured' => $this->applyKeysetCursor($query, $table, 'published_at', $sortValue, $cursorId, 'desc', 'desc'),
-            // Explicit created sort (admin option)
-            'created', 'created_desc' => $this->applyKeysetCursor($query, $table, 'created_at', $sortValue, $cursorId, 'desc', 'desc'),
+            // First upload / create time
+            'created', 'created_desc', 'uploaded' => $this->applyKeysetCursor($query, $table, 'created_at', $sortValue, $cursorId, 'desc', 'desc'),
             // Admin-style updated sort (admin list uses page pagination; this is for explicit sort=updated)
             'updated', 'updated_desc' => $this->applyKeysetCursor($query, $table, 'updated_at', $sortValue, $cursorId, 'desc', 'desc'),
             'episode_arrived' => $this->applyEpisodeArrivedCursor($query, $sortValue, $cursorId),
-            // Empty sort on public carousel is normalized to newest before cursor; keep published_at safe.
-            '' => $this->applyKeysetCursor($query, $table, 'published_at', $sortValue, $cursorId, 'desc', 'desc'),
+            // Empty sort normalized to created / episode_arrived before cursor.
+            '' => $table === 'series'
+                ? $this->applyEpisodeArrivedCursor($query, $sortValue, $cursorId)
+                : $this->applyKeysetCursor($query, $table, 'created_at', $sortValue, $cursorId, 'desc', 'desc'),
             // Trending uses multi-expression ORDER BY; id DESC tie-break remains stable enough for rails.
             default => $query->where($table.'.id', '<', $cursorId),
         };

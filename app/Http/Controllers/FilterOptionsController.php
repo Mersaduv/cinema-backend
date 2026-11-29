@@ -21,7 +21,7 @@ class FilterOptionsController extends Controller
 
     public function __invoke(): JsonResponse
     {
-        $payload = Cache::remember('filter_options_v3', 86400, function (): array {
+        $payload = Cache::remember('filter_options_v4', 86400, function (): array {
             $this->referenceData->ensureCountriesLoaded();
 
             return [
@@ -37,7 +37,8 @@ class FilterOptionsController extends Controller
                     ['value' => 'series', 'label' => 'سریال'],
                 ],
                 'sort_options' => [
-                    ['value' => 'newest', 'label' => 'جدیدترین'],
+                    ['value' => 'created', 'label' => 'جدیدترین آپلودها'],
+                    ['value' => 'newest', 'label' => 'جدیدترین انتشار'],
                     ['value' => 'oldest', 'label' => 'قدیمی‌ترین'],
                     ['value' => 'title_asc', 'label' => 'عنوان (الف-ی)'],
                     ['value' => 'title_desc', 'label' => 'عنوان (ی-الف)'],
@@ -51,7 +52,7 @@ class FilterOptionsController extends Controller
         });
 
         if ($payload['countries'] === []) {
-            Cache::forget('filter_options_v3');
+            Cache::forget('filter_options_v4');
             $this->referenceData->ensureCountriesLoaded();
             $this->adminReferenceOptions->invalidate();
             $payload['countries'] = $this->adminReferenceOptions->countries();
