@@ -25,6 +25,9 @@ use App\Http\Controllers\PublicReviewController;
 use App\Http\Controllers\PublicSeriesController;
 use App\Http\Controllers\TmdbController;
 use App\Http\Controllers\TvActivationController;
+use App\Http\Controllers\TvRemoteSessionController;
+use App\Http\Controllers\RemoteClaimController;
+use App\Http\Controllers\RemoteCommandController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\PlaybackSessionController;
 use App\Http\Controllers\WatchProgressController;
@@ -97,6 +100,22 @@ Route::prefix('v1/tv/activate')->group(function () {
     Route::post('/request', [TvActivationController::class, 'request'])->middleware('throttle:10,1');
     Route::get('/poll', [TvActivationController::class, 'poll'])->middleware('throttle:60,1');
     Route::post('/confirm', [TvActivationController::class, 'confirm'])->middleware(['auth:sanctum', 'viewer']);
+});
+
+// Virtual remote pairing (TV session + phone claim) — separate from viewer login activation.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('/tv/sessions', [TvRemoteSessionController::class, 'store']);
+    Route::post('/tv/sessions/{sessionId}/refresh', [TvRemoteSessionController::class, 'refresh']);
+    Route::post('/tv/sessions/{sessionId}/heartbeat', [TvRemoteSessionController::class, 'heartbeat']);
+    Route::post('/tv/sessions/{sessionId}/state', [TvRemoteSessionController::class, 'publishState']);
+    Route::delete('/tv/sessions/{sessionId}', [TvRemoteSessionController::class, 'destroy']);
+    Route::post('/remote/claim', [RemoteClaimController::class, 'claim'])->middleware('throttle:20,1');
+    Route::post('/remote/sessions/{sessionId}/commands', [RemoteCommandController::class, 'store'])
+        ->middleware('throttle:120,1');
+    Route::get('/tv/sessions/{sessionId}/commands', [RemoteCommandController::class, 'pull'])
+        ->middleware('throttle:120,1');
+    Route::post('/tv/sessions/{sessionId}/acks', [RemoteCommandController::class, 'ack'])
+        ->middleware('throttle:120,1');
 });
 
 // Shared auth routes (viewer or staff token)

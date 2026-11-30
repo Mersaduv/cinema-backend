@@ -9,7 +9,10 @@ abstract class TestCase extends BaseTestCase
     /**
      * Hard stop before RefreshDatabase / migrate:fresh can touch production.
      */
-    protected function beforeRefreshingDatabase(): void
+    /**
+     * Signature must stay compatible with Illuminate\Foundation\Testing\RefreshDatabase.
+     */
+    protected function beforeRefreshingDatabase()
     {
         $connection = (string) config('database.default');
         $database = (string) config("database.connections.{$connection}.database");
