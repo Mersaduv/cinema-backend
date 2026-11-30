@@ -111,12 +111,13 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('/tv/sessions/{sessionId}', [TvRemoteSessionController::class, 'destroy']);
     // Soft route throttle; controller applies smarter per-IP limits on failed claims only.
     Route::post('/remote/claim', [RemoteClaimController::class, 'claim'])->middleware('throttle:60,1');
-    Route::post('/remote/sessions/{sessionId}/commands', [RemoteCommandController::class, 'store'])
-        ->middleware('throttle:120,1');
-    Route::get('/tv/sessions/{sessionId}/commands', [RemoteCommandController::class, 'pull'])
-        ->middleware('throttle:120,1');
-    Route::post('/tv/sessions/{sessionId}/acks', [RemoteCommandController::class, 'ack'])
-        ->middleware('throttle:120,1');
+});
+
+// D-pad / poll traffic must NOT hit "Too Many Attempts" — high-frequency by design.
+Route::middleware('throttle:tv-remote-commands')->group(function () {
+    Route::post('/remote/sessions/{sessionId}/commands', [RemoteCommandController::class, 'store']);
+    Route::get('/tv/sessions/{sessionId}/commands', [RemoteCommandController::class, 'pull']);
+    Route::post('/tv/sessions/{sessionId}/acks', [RemoteCommandController::class, 'ack']);
 });
 
 // Shared auth routes (viewer or staff token)

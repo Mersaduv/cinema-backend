@@ -56,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        // Virtual remote D-pad + TV poll: effectively uncapped for paired sessions.
+        RateLimiter::for('tv-remote-commands', function (Request $request) {
+            $token = (string) (
+                $request->header('X-Cinema-Remote-Token')
+                ?: $request->header('X-Cinema-TV-Token')
+                ?: $request->bearerToken()
+                ?: $request->ip()
+            );
+
+            return Limit::none()->by($token);
+        });
+
         Review::observe(ReviewObserver::class);
         Movie::observe(MovieObserver::class);
         Series::observe(SeriesObserver::class);
