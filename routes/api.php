@@ -103,13 +103,14 @@ Route::prefix('v1/tv/activate')->group(function () {
 });
 
 // Virtual remote pairing (TV session + phone claim) — separate from viewer login activation.
-Route::middleware('throttle:30,1')->group(function () {
+Route::middleware('throttle:120,1')->group(function () {
     Route::post('/tv/sessions', [TvRemoteSessionController::class, 'store']);
     Route::post('/tv/sessions/{sessionId}/refresh', [TvRemoteSessionController::class, 'refresh']);
     Route::post('/tv/sessions/{sessionId}/heartbeat', [TvRemoteSessionController::class, 'heartbeat']);
     Route::post('/tv/sessions/{sessionId}/state', [TvRemoteSessionController::class, 'publishState']);
     Route::delete('/tv/sessions/{sessionId}', [TvRemoteSessionController::class, 'destroy']);
-    Route::post('/remote/claim', [RemoteClaimController::class, 'claim'])->middleware('throttle:20,1');
+    // Soft route throttle; controller applies smarter per-IP limits on failed claims only.
+    Route::post('/remote/claim', [RemoteClaimController::class, 'claim'])->middleware('throttle:60,1');
     Route::post('/remote/sessions/{sessionId}/commands', [RemoteCommandController::class, 'store'])
         ->middleware('throttle:120,1');
     Route::get('/tv/sessions/{sessionId}/commands', [RemoteCommandController::class, 'pull'])

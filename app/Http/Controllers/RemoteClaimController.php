@@ -41,19 +41,23 @@ class RemoteClaimController extends Controller
         }
 
         $rateKey = 'remote-claim:'.$request->ip();
-        if (RateLimiter::tooManyAttempts($rateKey, 20)) {
+        if (RateLimiter::tooManyAttempts($rateKey, 40)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+
             return response()->json([
                 'success' => false,
-                'message' => 'تلاش بیش از حد. کمی بعد دوباره امتحان کنید.',
-            ], 429);
+                'message' => "تلاش بیش از حد. لطفاً {$seconds} ثانیه دیگر دوباره امتحان کنید.",
+                'retryAfter' => $seconds,
+            ], 429)->header('Retry-After', (string) $seconds);
         }
-        RateLimiter::hit($rateKey, 60);
 
         try {
             $claimed = $ticket !== ''
                 ? $this->sessions->claimByTicket($ticket)
                 : $this->sessions->claimByCode($code);
         } catch (RuntimeException $exception) {
+            RateLimiter::hit($rateKey, 60);
+
             return response()->json([
                 'success' => false,
                 'message' => 'اتصال ممکن نیست.',
@@ -61,11 +65,15 @@ class RemoteClaimController extends Controller
         }
 
         if (! $claimed) {
+            RateLimiter::hit($rateKey, 60);
+
             return response()->json([
                 'success' => false,
                 'message' => 'کد نامعتبر یا منقضی است.',
             ], 404);
         }
+
+        RateLimiter::clear($rateKey);
 
         return response()->json([
             'success' => true,

@@ -44,6 +44,8 @@ return [
     'allowed_origins_patterns' => [
         '#^https?://cinema\.af(:\d+)?$#',
         '#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#',
+        '#^https?://172\.27\.86\.14(:\d+)?$#',
+        '#^https?://192\.168\.\d{1,3}\.\d{1,3}(:\d+)?$#',
     ],
 
     'allowed_headers' => ['*'],
