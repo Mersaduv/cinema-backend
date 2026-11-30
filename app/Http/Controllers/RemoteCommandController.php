@@ -74,7 +74,12 @@ class RemoteCommandController extends Controller
         $queue = array_slice($queue, -50);
         Cache::put($key, $queue, now()->addMinutes(10));
 
-        $session->forceFill(['last_remote_seen_at' => now()])->save();
+        // Throttle DB heartbeat writes — key traffic is high during D-pad use.
+        $seenKey = 'tv_remote_seen_throttle:'.$session->id;
+        if (! Cache::has($seenKey)) {
+            Cache::put($seenKey, 1, now()->addSeconds(3));
+            $session->forceFill(['last_remote_seen_at' => now()])->save();
+        }
 
         return response()->json([
             'success' => true,
@@ -146,7 +151,12 @@ class RemoteCommandController extends Controller
             $queue = [];
         }
 
-        $session->forceFill(['last_tv_heartbeat_at' => now()])->save();
+        // Avoid writing MySQL on every ~120ms poll — throttle heartbeat.
+        $hbKey = 'tv_remote_hb_throttle:'.$session->id;
+        if (! Cache::has($hbKey)) {
+            Cache::put($hbKey, 1, now()->addSeconds(5));
+            $session->forceFill(['last_tv_heartbeat_at' => now()])->save();
+        }
 
         return response()->json([
             'success' => true,
