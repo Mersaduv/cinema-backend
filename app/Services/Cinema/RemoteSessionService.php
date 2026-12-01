@@ -165,6 +165,23 @@ class RemoteSessionService
         $session->save();
     }
 
+    /**
+     * Phone explicitly left (disconnect button / tab close).
+     * Notify TV first, then end + kick the room.
+     */
+    public function remoteLeave(TvRemoteSession $session, string $reason = 'phone_leave'): void
+    {
+        $sessionId = $session->id;
+        $this->publishRelayMessage($sessionId, [
+            'type' => 'status',
+            'state' => 'remote_left',
+            'reason' => $reason,
+            'role' => 'phone',
+            'sessionId' => $sessionId,
+        ], 'phone');
+        $this->endSession($session);
+    }
+
     public function endSession(TvRemoteSession $session): void
     {
         $sessionId = $session->id;
@@ -177,6 +194,7 @@ class RemoteSessionService
             'tv_state' => null,
             'paired_at' => null,
             'remote_expires_at' => null,
+            'last_remote_seen_at' => null,
         ])->save();
 
         // Drop any queued remote commands / acks for this session.
@@ -184,31 +202,83 @@ class RemoteSessionService
         \Illuminate\Support\Facades\Cache::forget('tv_remote_ack_queue:'.$sessionId);
 
         // Ask WS relay to drop live phone/TV sockets for this room.
+        $this->kickRelayRoom($sessionId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     */
+    private function publishRelayMessage(string $sessionId, array $message, ?string $fromRole = null): void
+    {
+        $publishUrl = (string) config('cinema.remote_ws_publish_url', '');
+        if ($publishUrl === '') {
+            return;
+        }
+
+        $payload = json_encode([
+            'sessionId' => $sessionId,
+            'fromRole' => $fromRole,
+            'message' => $message,
+        ], JSON_UNESCAPED_UNICODE);
+
+        if ($payload === false) {
+            return;
+        }
+
+        $secret = (string) config('cinema.remote_ws_publish_secret', '');
+        $headers = "Content-Type: application/json\r\nContent-Length: ".strlen($payload)."\r\n";
+        if ($secret !== '') {
+            $headers .= 'X-Cinema-Remote-Publish: '.$secret."\r\n";
+        }
+
+        try {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => $headers,
+                    'content' => $payload,
+                    'timeout' => 0.4,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            @file_get_contents($publishUrl, false, $ctx);
+        } catch (\Throwable) {
+            // ignore relay downtime
+        }
+    }
+
+    private function kickRelayRoom(string $sessionId): void
+    {
         $kickUrl = (string) config('cinema.remote_ws_publish_url', '');
         $kickUrl = $kickUrl !== '' ? preg_replace('#/publish$#', '/kick', $kickUrl) : '';
-        if (is_string($kickUrl) && $kickUrl !== '') {
-            $payload = json_encode(['sessionId' => $sessionId], JSON_UNESCAPED_UNICODE);
-            if ($payload !== false) {
-                $secret = (string) config('cinema.remote_ws_publish_secret', '');
-                $headers = "Content-Type: application/json\r\nContent-Length: ".strlen($payload)."\r\n";
-                if ($secret !== '') {
-                    $headers .= 'X-Cinema-Remote-Publish: '.$secret."\r\n";
-                }
-                try {
-                    $ctx = stream_context_create([
-                        'http' => [
-                            'method' => 'POST',
-                            'header' => $headers,
-                            'content' => $payload,
-                            'timeout' => 0.35,
-                            'ignore_errors' => true,
-                        ],
-                    ]);
-                    @file_get_contents($kickUrl, false, $ctx);
-                } catch (\Throwable) {
-                    // ignore relay downtime
-                }
-            }
+        if (! is_string($kickUrl) || $kickUrl === '') {
+            return;
+        }
+
+        $payload = json_encode(['sessionId' => $sessionId], JSON_UNESCAPED_UNICODE);
+        if ($payload === false) {
+            return;
+        }
+
+        $secret = (string) config('cinema.remote_ws_publish_secret', '');
+        $headers = "Content-Type: application/json\r\nContent-Length: ".strlen($payload)."\r\n";
+        if ($secret !== '') {
+            $headers .= 'X-Cinema-Remote-Publish: '.$secret."\r\n";
+        }
+
+        try {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => $headers,
+                    'content' => $payload,
+                    'timeout' => 0.35,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            @file_get_contents($kickUrl, false, $ctx);
+        } catch (\Throwable) {
+            // ignore relay downtime
         }
     }
 

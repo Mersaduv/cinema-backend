@@ -84,4 +84,48 @@ class RemoteClaimController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Phone leaves the paired session (explicit disconnect or browser close).
+     * TV is notified via WS `remote_left` then the room is ended/kicked.
+     */
+    public function leave(Request $request, string $sessionId): JsonResponse
+    {
+        $token = $this->extractRemoteToken($request);
+        if (! $token) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Remote token required',
+            ], 401);
+        }
+
+        $session = $this->sessions->findByRemoteToken($token);
+        if (! $session || $session->id !== $sessionId) {
+            // Idempotent — already ended / different session.
+            return response()->json([
+                'success' => true,
+                'message' => 'Session already cleared',
+            ]);
+        }
+
+        $reason = trim((string) $request->input('reason', 'phone_leave')) ?: 'phone_leave';
+        $this->sessions->remoteLeave($session, $reason);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Remote left',
+        ]);
+    }
+
+    private function extractRemoteToken(Request $request): ?string
+    {
+        $header = $request->header('X-Cinema-Remote-Token');
+        if (is_string($header) && $header !== '') {
+            return $header;
+        }
+
+        $bearer = $request->bearerToken();
+
+        return is_string($bearer) && $bearer !== '' ? $bearer : null;
+    }
 }
