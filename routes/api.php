@@ -86,6 +86,10 @@ Route::middleware('throttle:90,1')->group(function () {
 
     Route::get('/persons', [PersonController::class, 'index']);
     Route::get('/persons/{slug}', [PersonController::class, 'show']);
+
+    // TV guest profile bootstrap (tv.movie.af parity)
+    Route::post('/client/profile/create-guest', [\App\Http\Controllers\ClientGuestProfileController::class, 'createGuest'])
+        ->middleware('throttle:30,1');
 });
 
 // Player/session endpoints
