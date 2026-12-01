@@ -56,6 +56,46 @@ class RemoteCommandTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_phone_and_tv_can_join_for_websocket_ticket(): void
+    {
+        $create = $this->postJson('/api/tv/sessions')->assertCreated();
+        $sessionId = $create->json('data.sessionId');
+        $tvToken = $create->json('data.tvToken');
+        $code = $create->json('data.pairingCode');
+        $remoteToken = $this->postJson('/api/remote/claim', ['code' => $code])
+            ->json('data.remoteToken');
+
+        $phoneJoin = $this->postJson('/api/remote/join', [
+            'role' => 'phone',
+            'sessionId' => $sessionId,
+            'token' => $remoteToken,
+        ])->assertOk();
+
+        $this->assertNotEmpty($phoneJoin->json('data.phoneWsUrl'));
+        $this->assertStringContainsString('ticket=', $phoneJoin->json('data.phoneWsUrl'));
+
+        $tvJoin = $this->postJson('/api/remote/join', [
+            'role' => 'tv',
+            'sessionId' => $sessionId,
+            'token' => $tvToken,
+        ])->assertOk();
+
+        $this->assertNotEmpty($tvJoin->json('data.tvWsUrl'));
+
+        $ticket = $phoneJoin->json('data.ticket');
+        $this->postJson('/api/remote/ws-auth', [
+            'ticket' => $ticket,
+            'role' => 'phone',
+            'sessionId' => $sessionId,
+        ])->assertOk()->assertJsonPath('data.role', 'phone');
+
+        // Ticket is one-time.
+        $this->postJson('/api/remote/ws-auth', [
+            'ticket' => $ticket,
+            'role' => 'phone',
+        ])->assertStatus(403);
+    }
+
     public function test_media_command_and_ack_flow(): void
     {
         $create = $this->postJson('/api/tv/sessions')->assertCreated();

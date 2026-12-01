@@ -92,15 +92,69 @@ class TvRemoteSessionController extends Controller
             ], 422);
         }
 
+        $state = $validator->validated();
         $session->forceFill([
-            'tv_state' => $validator->validated(),
+            'tv_state' => $state,
             'last_tv_heartbeat_at' => now(),
         ])->save();
+
+        // Mirror movie.af screen_state onto the WS relay for phone URL sync.
+        $this->publishScreenState($session->id, $state);
 
         return response()->json([
             'success' => true,
             'data' => ['sessionId' => $session->id],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function publishScreenState(string $sessionId, array $state): void
+    {
+        $publishUrl = (string) config('cinema.remote_ws_publish_url', '');
+        if ($publishUrl === '') {
+            return;
+        }
+
+        $message = array_merge([
+            'type' => 'screen_state',
+            'language' => 'fa',
+        ], $state);
+
+        if (! isset($message['screen']) && isset($state['screen'])) {
+            $message['screen'] = $state['screen'];
+        }
+
+        $secret = (string) config('cinema.remote_ws_publish_secret', '');
+        $payload = json_encode([
+            'sessionId' => $sessionId,
+            'fromRole' => 'tv',
+            'message' => $message,
+        ], JSON_UNESCAPED_UNICODE);
+
+        if ($payload === false) {
+            return;
+        }
+
+        try {
+            $headers = "Content-Type: application/json\r\nContent-Length: ".strlen($payload)."\r\n";
+            if ($secret !== '') {
+                $headers .= 'X-Cinema-Remote-Publish: '.$secret."\r\n";
+            }
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => $headers,
+                    'content' => $payload,
+                    'timeout' => 0.35,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            @file_get_contents($publishUrl, false, $ctx);
+        } catch (\Throwable) {
+            // ignore
+        }
     }
 
     public function destroy(Request $request, string $sessionId): JsonResponse

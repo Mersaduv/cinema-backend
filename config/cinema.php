@@ -116,4 +116,11 @@ return [
         'related_ttl' => (int) env('CINEMA_CACHE_RELATED_TTL', 3600),
         'home_critical_ttl' => (int) env('CINEMA_CACHE_HOME_CRITICAL_TTL', 300),
     ],
+    /**
+     * Virtual remote realtime (movie.af-style dedicated WS relay).
+     * Public URL is what browsers receive from POST /api/remote/join.
+     */
+    'remote_ws_public_url' => env('REMOTE_WS_PUBLIC_URL', 'ws://127.0.0.1:8091'),
+    'remote_ws_publish_url' => env('REMOTE_WS_PUBLISH_URL', 'http://127.0.0.1:8091/publish'),
+    'remote_ws_publish_secret' => env('REMOTE_WS_PUBLISH_SECRET', ''),
 ];

@@ -115,7 +115,13 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('/tv/sessions/{sessionId}', [TvRemoteSessionController::class, 'destroy']);
     // Soft route throttle; controller applies smarter per-IP limits on failed claims only.
     Route::post('/remote/claim', [RemoteClaimController::class, 'claim'])->middleware('throttle:60,1');
+    // movie.af-style: exchange role token → short-lived WS ticket + URL
+    Route::post('/remote/join', [\App\Http\Controllers\RemoteJoinController::class, 'join']);
 });
+
+// WS relay auth (called by cinema-remote-server). Keep reachable from local Node.
+Route::post('/remote/ws-auth', [\App\Http\Controllers\RemoteJoinController::class, 'wsAuth'])
+    ->middleware('throttle:120,1');
 
 // D-pad / poll traffic must NOT hit "Too Many Attempts" — high-frequency by design.
 Route::middleware('throttle:tv-remote-commands')->group(function () {

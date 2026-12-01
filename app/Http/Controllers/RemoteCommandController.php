@@ -74,6 +74,9 @@ class RemoteCommandController extends Controller
         $queue = array_slice($queue, -50);
         Cache::put($key, $queue, now()->addMinutes(10));
 
+        // Fan-out to live WS peers (movie.af-style relay) when remote-server is up.
+        $this->publishToRelay($session->id, $event);
+
         // Throttle DB heartbeat writes — key traffic is high during D-pad use.
         $seenKey = 'tv_remote_seen_throttle:'.$session->id;
         if (! Cache::has($seenKey)) {
@@ -218,5 +221,48 @@ class RemoteCommandController extends Controller
     private function queueKey(string $sessionId): string
     {
         return 'tv_remote_cmd_queue:'.$sessionId;
+    }
+
+    /**
+     * Best-effort publish into cinema-remote-server room.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function publishToRelay(string $sessionId, array $event): void
+    {
+        $publishUrl = (string) config('cinema.remote_ws_publish_url', '');
+        if ($publishUrl === '') {
+            return;
+        }
+
+        $secret = (string) config('cinema.remote_ws_publish_secret', '');
+        $payload = json_encode([
+            'sessionId' => $sessionId,
+            'fromRole' => 'phone',
+            'message' => $event,
+        ], JSON_UNESCAPED_UNICODE);
+
+        if ($payload === false) {
+            return;
+        }
+
+        try {
+            $headers = "Content-Type: application/json\r\nContent-Length: ".strlen($payload)."\r\n";
+            if ($secret !== '') {
+                $headers .= 'X-Cinema-Remote-Publish: '.$secret."\r\n";
+            }
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => $headers,
+                    'content' => $payload,
+                    'timeout' => 0.35,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            @file_get_contents($publishUrl, false, $ctx);
+        } catch (\Throwable) {
+            // Relay downtime must not break HTTP command queue.
+        }
     }
 }
