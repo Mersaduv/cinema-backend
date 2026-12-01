@@ -79,21 +79,20 @@ class RemoteSessionService
     public function claimByCode(string $code): ?array
     {
         $normalized = $this->normalizeCode($code);
+        if (strlen($normalized) !== 6) {
+            return null;
+        }
 
-        return DB::transaction(function () use ($normalized) {
-            $sessions = TvRemoteSession::query()
+        $hash = $this->hashSecret($normalized);
+
+        // Indexed lookup by hash — avoid scanning every open pairing session.
+        return DB::transaction(function () use ($hash) {
+            $match = TvRemoteSession::query()
                 ->where('status', 'pairing')
                 ->where('pairing_expires_at', '>', now())
+                ->where('pairing_code_hash', $hash)
                 ->lockForUpdate()
-                ->get();
-
-            $match = null;
-            foreach ($sessions as $session) {
-                if ($session->pairing_code_hash && hash_equals($session->pairing_code_hash, $this->hashSecret($normalized))) {
-                    $match = $session;
-                    break;
-                }
-            }
+                ->first();
 
             if (! $match) {
                 return null;
