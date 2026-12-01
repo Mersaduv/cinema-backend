@@ -74,6 +74,15 @@ class RemoteJoinController extends Controller
         );
 
         $wsBase = rtrim((string) config('cinema.remote_ws_public_url', env('REMOTE_WS_PUBLIC_URL', 'ws://127.0.0.1:8091')), '/');
+        // Phones cannot open ws://127.0.0.1 on the server — rewrite to the API request host.
+        if (preg_match('/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/i', $wsBase)) {
+            $reqHost = $request->getHost();
+            if (is_string($reqHost) && $reqHost !== '' && ! in_array($reqHost, ['127.0.0.1', 'localhost'], true)) {
+                $port = parse_url($wsBase, PHP_URL_PORT) ?: 8091;
+                $scheme = str_starts_with(strtolower($wsBase), 'wss') ? 'wss' : 'ws';
+                $wsBase = $scheme.'://'.$reqHost.':'.$port;
+            }
+        }
         $wsUrl = $wsBase.'/ws?ticket='.urlencode($ticket)
             .'&role='.urlencode($role)
             .'&sessionId='.urlencode($session->id);
