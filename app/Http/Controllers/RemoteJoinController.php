@@ -140,9 +140,8 @@ class RemoteJoinController extends Controller
             return response()->json(['success' => false, 'message' => 'Session mismatch'], 403);
         }
 
-        // One-time ticket: burn after successful auth (reconnect must re-join).
-        Cache::forget($this->ticketKey($ticket));
-
+        // Keep ticket until TTL — React remounts / brief WS retries may re-auth
+        // the same ticket. Burning on first touch caused join→ws→close storms.
         return response()->json([
             'success' => true,
             'data' => [

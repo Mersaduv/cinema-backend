@@ -125,7 +125,13 @@ class RemoteClaimController extends Controller
         }
 
         $bearer = $request->bearerToken();
+        if (is_string($bearer) && $bearer !== '') {
+            return $bearer;
+        }
 
-        return is_string($bearer) && $bearer !== '' ? $bearer : null;
+        // navigator.sendBeacon cannot set Authorization — token in JSON body.
+        $bodyToken = $request->input('remoteToken');
+
+        return is_string($bodyToken) && $bodyToken !== '' ? $bodyToken : null;
     }
 }

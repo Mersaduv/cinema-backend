@@ -118,12 +118,15 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::post('/remote/sessions/{sessionId}/leave', [RemoteClaimController::class, 'leave'])
         ->middleware('throttle:60,1');
     // movie.af-style: exchange role token → short-lived WS ticket + URL
-    Route::post('/remote/join', [\App\Http\Controllers\RemoteJoinController::class, 'join']);
+    // High ceiling so a brief reconnect flap cannot 429 the relay join.
+    Route::post('/remote/join', [\App\Http\Controllers\RemoteJoinController::class, 'join'])
+        ->middleware('throttle:600,1');
 });
 
 // WS relay auth (called by cinema-remote-server). Keep reachable from local Node.
+// High ceiling — reconnect storms must not 429 and lock the relay out.
 Route::post('/remote/ws-auth', [\App\Http\Controllers\RemoteJoinController::class, 'wsAuth'])
-    ->middleware('throttle:120,1');
+    ->middleware('throttle:600,1');
 
 // D-pad / poll traffic must NOT hit "Too Many Attempts" — high-frequency by design.
 Route::middleware('throttle:tv-remote-commands')->group(function () {
