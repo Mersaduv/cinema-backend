@@ -1,9 +1,16 @@
 <?php
 
+$publicBaseUrl = rtrim((string) env('CINEMA_IMAGE_PUBLIC_BASE_URL', ''), '/');
+
+// Avoid Mixed Content: never advertise http://cinema.af as the public image origin.
+if ($publicBaseUrl !== '' && preg_match('#^http://(?:www\.)?cinema\.af(?::\d+)?$#i', $publicBaseUrl) === 1) {
+    $publicBaseUrl = preg_replace('#^http://#i', 'https://', $publicBaseUrl) ?? $publicBaseUrl;
+}
+
 return [
     'storage_root' => env('CINEMA_IMAGE_STORAGE_ROOT', 'E:\\content'),
 
-    'public_base_url' => rtrim((string) env('CINEMA_IMAGE_PUBLIC_BASE_URL', ''), '/'),
+    'public_base_url' => $publicBaseUrl,
 
     'public_prefix' => '/' . trim((string) env('CINEMA_IMAGE_PUBLIC_PREFIX', '/images'), '/'),
 
