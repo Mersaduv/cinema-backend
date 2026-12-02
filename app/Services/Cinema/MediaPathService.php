@@ -55,7 +55,8 @@ class MediaPathService
     }
 
     /**
-     * Hostname-style CDN paths (e.g. cinema.af/content2/...) must use HTTP.
+     * Hostname-style CDN paths (e.g. cinema.af/content2/...) must use HTTPS
+     * so mobile browsers do not block Mixed Content on https://cinema.af.
      */
     public function coerceRemoteMediaUrl(string $path): string
     {
@@ -65,15 +66,23 @@ class MediaPathService
             return $trimmed;
         }
 
-        if (preg_match('#^https?://#i', $trimmed) === 1) {
+        if (preg_match('#^https://#i', $trimmed) === 1) {
+            return $trimmed;
+        }
+
+        if (preg_match('#^http://#i', $trimmed) === 1) {
+            if (preg_match('#^http://(?:www\.)?cinema\.af(?::\d+)?/#i', $trimmed) === 1) {
+                return (string) preg_replace('#^http://#i', 'https://', $trimmed);
+            }
+
             return $trimmed;
         }
 
         if (str_starts_with($trimmed, '//')) {
-            return 'http:' . $trimmed;
+            return 'https:' . $trimmed;
         }
 
-        return 'http://' . ltrim($trimmed, '/');
+        return 'https://' . ltrim($trimmed, '/');
     }
 
     public function assertRemoteMediaUrl(string $path, string $field = 'path'): string
