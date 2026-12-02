@@ -17,4 +17,3 @@ s
 از D:\php82\php.exe 
 و  D:\php82\php.exe D:\php82\composer.phar
 
-نیاز شد بکار ببر
